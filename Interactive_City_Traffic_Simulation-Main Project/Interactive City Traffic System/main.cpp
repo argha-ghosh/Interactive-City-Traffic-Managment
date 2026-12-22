@@ -10,9 +10,12 @@
 
  GROUP MEMBERS:
  1. Argha Ghosh      - City Environment
+                     - Rainy Scenario Simulation              [new scenario]
  2. Ashfaq Khandaker - Vehicle Design and Animation
  3. Esmail Akash     - Traffic Signal System
+                     - Rainy Night (plot and buildings)       [new scenario]
  4. Murshed Ahmed    - Simulation Engine and User Interface
+                     - Rainy Day (plot and weather)           [new scenario]
 
  HOW TO CONTROL (keyboard):
    1      -> RED light    (cars stop)
@@ -23,6 +26,9 @@
    N      -> Night mode
    + / -  -> Increase / decrease simulation speed
    R      -> Reset simulation
+   W      -> Rainy scenario on / off (works with day and night)
+   UP     -> More rain  (rainy scenario)
+   DOWN   -> Less rain  (rainy scenario)
    H      -> Show / hide help screen
    ESC    -> Exit
 =======================================================================
@@ -94,6 +100,15 @@ float carColors[MAX_CARS][3] =
     {0.65f, 0.22f, 0.85f},   // Purple
     {0.90f, 0.90f, 0.94f}    // White
 };
+
+// ------------------ RAINY SCENARIO VARIABLES ------------------
+bool  rainyMode   = false;   // true = rainy scenario is on
+int   rainPercent = 50;      // Rain strength chosen by the user (10 to 100)
+float rainAmount  = 0.5f;    // Rain on screen (0 to 1), moves smoothly to rainPercent
+
+const int MAX_RAIN_DROPS  = 700;   // Drops at 100% rain
+const int MAX_RAIN_CLOUDS = 20;    // Clouds at 100% rain
+const int MAX_RINGS       = 60;    // Water rings on the road at 100% rain
 
 // =====================================================================
 // COMMON GRAPHICS FUNCTIONS (small helpers used everywhere)
@@ -216,6 +231,7 @@ void drawText(float x, float y, const char* text)
 // SKY, SUN, MOON AND STARS
 // ---------------------------------------------------------------------
 
+// Done by: Argha Ghosh
 void drawSky()
 {
     // Top and bottom sky colors change smoothly between night and day
@@ -291,6 +307,7 @@ void drawSky()
 // ---------------------------------------------------------------------
 
 // Draw one cloud made of 3 circles and 1 rectangle
+// Done by: Argha Ghosh
 void drawCloud(float x, float y)
 {
     // Cloud is white in the day and dark blue at night
@@ -305,6 +322,7 @@ void drawCloud(float x, float y)
 }
 
 // Draw 3 clouds moving left to right
+// Done by: Argha Ghosh
 void drawClouds()
 {
     // Hide clouds in deep night
@@ -326,6 +344,7 @@ void drawClouds()
 // ---------------------------------------------------------------------
 
 // Draw one building. style = 0, 1 or 2 (different colors/looks)
+// Done by: Argha Ghosh
 void drawBuilding(float x, float width, float height, int style)
 {
     float base = 290.0f;   // Y position where buildings start
@@ -387,6 +406,7 @@ void drawBuilding(float x, float width, float height, int style)
 }
 
 // Place all 8 buildings: drawBuilding(x, width, height, style)
+// Done by: Argha Ghosh
 void drawCityBuildings()
 {
     drawBuilding(10,   125, 170, 0);
@@ -404,6 +424,7 @@ void drawCityBuildings()
 // ---------------------------------------------------------------------
 
 // Draw one tree: brown trunk + 3 green circles for leaves
+// Done by: Argha Ghosh
 void drawTree(float x, float y)
 {
     // Trunk
@@ -421,6 +442,7 @@ void drawTree(float x, float y)
 }
 
 // Place 4 trees
+// Done by: Argha Ghosh
 void drawTrees()
 {
     drawTree(100,  290);
@@ -434,6 +456,7 @@ void drawTrees()
 // ---------------------------------------------------------------------
 
 // Draw one streetlight; its glow appears at night
+// Done by: Argha Ghosh
 void drawStreetLight(float x)
 {
     // Pole and arm
@@ -456,6 +479,7 @@ void drawStreetLight(float x)
 }
 
 // Place 3 streetlights
+// Done by: Argha Ghosh
 void drawStreetLights()
 {
     drawStreetLight(235);
@@ -467,6 +491,7 @@ void drawStreetLights()
 // ROAD
 // ---------------------------------------------------------------------
 
+// Done by: Argha Ghosh
 void drawRoad()
 {
     // Sidewalk above the road
@@ -502,6 +527,7 @@ void drawRoad()
 }
 
 // Draw the whole city (order matters: back to front)
+// Done by: Argha Ghosh
 void drawCity()
 {
     drawSky();
@@ -510,6 +536,88 @@ void drawCity()
     drawTrees();
     drawStreetLights();
     drawRoad();
+}
+
+// =====================================================================
+// MEMBER 1: ARGHA GHOSH (NEW SCENARIO)
+// RAINY SCENARIO SIMULATION
+// (Rain control, automatic cloud density, arrow keys and rain status)
+// =====================================================================
+
+// ---------------------------------------------------------------------
+// RAIN CONTROL
+// ---------------------------------------------------------------------
+
+// Make the rain stronger (+) or weaker (-), always between 10% and 100%
+// Done by: Argha Ghosh
+void changeRain(int percent)
+{
+    if (!rainyMode)
+        return;   // Rain control works only in the rainy scenario
+
+    rainPercent += percent;
+
+    if (rainPercent < 10)  rainPercent = 10;
+    if (rainPercent > 100) rainPercent = 100;
+}
+
+// Return the rain strength as text
+// Done by: Argha Ghosh
+const char* getRainName()
+{
+    if (rainPercent <= 30) return "LIGHT";
+    if (rainPercent <= 70) return "MODERATE";
+    return "HEAVY";
+}
+
+// AUTOMATIC CLOUD DENSITY: more rain = more clouds
+// 10% rain gives about 5 clouds, 100% rain gives 20 clouds
+// Done by: Argha Ghosh
+float getCloudDensity(float rain)
+{
+    return mix(3.5f, (float)MAX_RAIN_CLOUDS, rain);
+}
+
+// ---------------------------------------------------------------------
+// RAIN KEYS
+// ---------------------------------------------------------------------
+
+// Arrow keys: UP = more rain, DOWN = less rain
+// Done by: Argha Ghosh
+void specialKeys(int key, int x, int y)
+{
+    (void)x;
+    (void)y;
+
+    if (key == GLUT_KEY_UP)
+        changeRain(10);
+    else if (key == GLUT_KEY_DOWN)
+        changeRain(-10);
+
+    glutPostRedisplay();
+}
+
+// ---------------------------------------------------------------------
+// RAIN STATUS
+// ---------------------------------------------------------------------
+
+// Extra information shown only in the rainy scenario
+// Done by: Argha Ghosh
+void drawRainPanel()
+{
+    char buffer[60];
+
+    // Rain strength and number of clouds (top bar)
+    setColor(0.55f, 0.82f, 1.0f);
+    sprintf(buffer, "RAIN: %d%% %s", rainPercent, getRainName());
+    drawText(750, 677, buffer);
+
+    sprintf(buffer, "CLOUDS: %d", (int)(getCloudDensity(rainPercent / 100.0f) + 0.5f));
+    drawText(980, 677, buffer);
+
+    // Rain keys (bottom bar)
+    setColor(0.80f, 0.87f, 0.96f);
+    drawText(808, 12, "| UP/DOWN: MORE/LESS RAIN | W: RAIN OFF");
 }
 
 // =====================================================================
@@ -522,6 +630,7 @@ void drawCity()
 // ---------------------------------------------------------------------
 
 // Draw one wheel centered at (x, y)
+// Done by: Ashfaq Khandaker
 void drawWheel(float x, float y)
 {
     // Outer black tire
@@ -554,6 +663,7 @@ void drawWheel(float x, float y)
 // ---------------------------------------------------------------------
 
 // Draw one car at (x, y). index chooses the car color.
+// Done by: Ashfaq Khandaker
 void drawCar(float x, float y, int index)
 {
     glPushMatrix();            // Save position
@@ -655,6 +765,7 @@ void drawCar(float x, float y, int index)
 // ---------------------------------------------------------------------
 
 // Returns the distance from car 'index' to the closest car in front of it
+// Done by: Ashfaq Khandaker
 float getNearestCarAhead(int index)
 {
     float nearest = LOOP_DISTANCE;   // Start with a very large distance
@@ -685,10 +796,12 @@ float getNearestCarAhead(int index)
 // ---------------------------------------------------------------------
 
 // Update the speed and position of every car. dt = time since last frame (seconds)
+// Done by: Ashfaq Khandaker
 void updateCars(float dt)
 {
     const float maximumSpeed = 125.0f;   // Top speed of a car
     const float acceleration = 220.0f;   // How fast speed changes
+    const float minimumGap   = 64.0f;    // Cars never get closer than this (same queue as 1.00x speed)
 
     for (int i = 0; i < MAX_CARS; i++)
     {
@@ -762,6 +875,33 @@ void updateCars(float dt)
                 desiredSpeed = followingSpeed;
         }
 
+        // Find the car directly in front on the screen (-1 = no car in front).
+        // Needed at high speed, because fast cars must start braking earlier.
+        int front = -1;
+
+        for (int j = 0; j < MAX_CARS; j++)
+        {
+            if (carPositions[j] > carPositions[i] &&
+                (front == -1 || carPositions[j] < carPositions[front]))
+                front = j;
+        }
+
+        if (front != -1)
+        {
+            // Free distance left before the minimum gap
+            float freeGap = carPositions[front] - carPositions[i] - minimumGap;
+
+            if (freeGap < 0.0f)
+                freeGap = 0.0f;
+
+            // Highest speed that still lets this car stop behind the front car
+            float safeSpeed = sqrtf(carSpeeds[front] * carSpeeds[front] +
+                                    2.0f * acceleration * freeGap);
+
+            if (desiredSpeed > safeSpeed)
+                desiredSpeed = safeSpeed;
+        }
+
         // Smoothly change current speed toward desired speed
         float change = acceleration * dt;
 
@@ -783,13 +923,33 @@ void updateCars(float dt)
         }
 
         // Move the car: distance = speed x time
+        float oldPosition = carPositions[i];
         carPositions[i] += carSpeeds[i] * dt;
+
+        // Never drive into the car in front (and never move backward)
+        if (front != -1 && carPositions[i] > carPositions[front] - minimumGap)
+        {
+            carPositions[i] = carPositions[front] - minimumGap;
+
+            if (carPositions[i] < oldPosition)
+                carPositions[i] = oldPosition;
+
+            if (carSpeeds[i] > carSpeeds[front])
+                carSpeeds[i] = carSpeeds[front];
+        }
 
         // When the car leaves the right side, put it back on the left side
         if (carPositions[i] > SCREEN_W + 50)
         {
             carPositions[i] = -180.0f;
             carSpeeds[i] = 0.0f;
+
+            // If another car is still near the start, wait behind it
+            for (int j = 0; j < MAX_CARS; j++)
+            {
+                if (j != i && carPositions[j] - minimumGap < carPositions[i])
+                    carPositions[i] = carPositions[j] - minimumGap;
+            }
         }
     }
 
@@ -798,6 +958,7 @@ void updateCars(float dt)
 }
 
 // Draw all cars on the road
+// Done by: Ashfaq Khandaker
 void drawCars()
 {
     for (int i = 0; i < MAX_CARS; i++)
@@ -815,6 +976,7 @@ void drawCars()
 // TRAFFIC LIGHT DRAWING
 // ---------------------------------------------------------------------
 
+// Done by: Esmail Akash
 void drawTrafficSignal()
 {
     // Signal pole
@@ -865,6 +1027,7 @@ void drawTrafficSignal()
 // ---------------------------------------------------------------------
 
 // Change the signal (0 = RED, 1 = GREEN, 2 = YELLOW)
+// Done by: Esmail Akash
 void setTrafficSignal(int signal)
 {
     // Ignore wrong values
@@ -875,11 +1038,478 @@ void setTrafficSignal(int signal)
 }
 
 // Return the name of the current signal as text
+// Done by: Esmail Akash
 const char* getSignalName()
 {
     if (trafficSignal == 0) return "RED";
     if (trafficSignal == 1) return "GREEN";
     return "YELLOW";
+}
+
+// =====================================================================
+// MEMBER 3: ESMAIL AKASH (NEW SCENARIO)
+// RAINY NIGHT - PLOT AND BUILDINGS
+// (New building shapes and their windows, which light up at night.
+// These buildings are also used in the rainy day.)
+// =====================================================================
+
+// ---------------------------------------------------------------------
+// NEW BUILDINGS (4 new shapes, each with its own pattern)
+// ---------------------------------------------------------------------
+
+// Wall color that changes between night and day
+// Done by: Esmail Akash
+void setWallColor(float r, float g, float b)
+{
+    setColor(mix(r * 0.22f, r, dayAmount),
+             mix(g * 0.24f, g, dayAmount),
+             mix(b * 0.34f, b, dayAmount));
+}
+
+// Window color: warm light at night, gray-blue glass in the day
+// Done by: Esmail Akash
+void setRainyWindowColor()
+{
+    setColor(mix(1.0f,  0.50f, dayAmount),
+             mix(0.80f, 0.64f, dayAmount),
+             mix(0.38f, 0.74f, dayAmount));
+}
+
+// Draw the upper half of a circle (used for domes and arches)
+// Done by: Esmail Akash
+void drawHalfCircle(float x, float y, float radius)
+{
+    glBegin(GL_TRIANGLE_FAN);
+    glVertex2f(x, y);
+
+    for (int i = 0; i <= 30; i++)
+    {
+        float angle = PI * i / 30;
+        glVertex2f(x + cosf(angle) * radius, y + sinf(angle) * radius);
+    }
+
+    glEnd();
+}
+
+// SHAPE 1: Step tower - 3 blocks that get smaller, with long window strips
+// Done by: Esmail Akash
+void drawStepTower(float x, float width, float height)
+{
+    float base  = 290.0f;
+    float stepH = height / 3.0f;
+
+    for (int i = 0; i < 3; i++)
+    {
+        float blockX = x + i * width * 0.14f;
+        float blockW = width - i * width * 0.28f;
+        float blockY = base + i * stepH;
+
+        // Block and its top edge
+        setWallColor(0.55f, 0.50f, 0.62f);
+        drawRect(blockX, blockY, blockW, stepH);
+        setWallColor(0.36f, 0.32f, 0.44f);
+        drawRect(blockX - 3, blockY + stepH - 6, blockW + 6, 6);
+
+        // Long vertical window strips
+        int   strips = 6 - i * 2 + (i == 2 ? 1 : 0);   // 6, 4, 3 strips
+        float gap    = blockW / strips;
+        float bottom = (i == 0) ? 46.0f : 10.0f;       // Leave space for the door
+
+        setRainyWindowColor();
+        for (int s = 0; s < strips; s++)
+            drawRect(blockX + gap * s + gap * 0.3f, blockY + bottom,
+                     gap * 0.4f, stepH - bottom - 14);
+    }
+
+    // Antenna with a red light
+    setColor(0.25f, 0.26f, 0.31f);
+    drawRect(x + width / 2 - 2, base + height, 4, 34);
+    setColor(0.95f, 0.15f, 0.12f);
+    drawCircle(x + width / 2, base + height + 36, 4);
+
+    // Door
+    setColor(0.15f, 0.15f, 0.20f);
+    drawRect(x + width / 2 - 13, base, 26, 36);
+}
+
+// SHAPE 2: Dome building - round roof, round windows and stripes
+// Done by: Esmail Akash
+void drawDomeBuilding(float x, float width, float height)
+{
+    float base   = 290.0f;
+    float center = x + width / 2;
+    float radius = width * 0.42f;
+    float wallH  = height - radius;
+
+    // Dome with a small pole
+    setWallColor(0.24f, 0.52f, 0.52f);
+    drawHalfCircle(center, base + wallH, radius);
+    drawRect(center - 2, base + height - 2, 4, 20);
+
+    // Main wall
+    setWallColor(0.72f, 0.68f, 0.58f);
+    drawRect(x, base, width, wallH);
+
+    // Edge under the dome
+    setWallColor(0.42f, 0.40f, 0.36f);
+    drawRect(x - 5, base + wallH - 4, width + 10, 9);
+
+    // Rows of round windows with a stripe under each row
+    for (float wy = base + 62; wy < base + wallH - 14; wy += 36)
+    {
+        setWallColor(0.52f, 0.48f, 0.42f);
+        drawRect(x, wy - 19, width, 4);
+
+        for (int i = 0; i < 4; i++)
+        {
+            float wx = x + width * (i + 0.5f) / 4;
+
+            setWallColor(0.42f, 0.40f, 0.36f);
+            drawCircle(wx, wy, 12, 24);
+            setRainyWindowColor();
+            drawCircle(wx, wy, 9, 24);
+        }
+    }
+
+    // Arch door
+    setColor(0.17f, 0.16f, 0.18f);
+    drawRect(center - 13, base, 26, 22);
+    drawHalfCircle(center, base + 22, 13);
+}
+
+// SHAPE 3: Glass tower - sloped roof and X pattern
+// Done by: Esmail Akash
+void drawGlassTower(float x, float width, float height)
+{
+    float base  = 290.0f;
+    float leftH = height - 48.0f;   // Left side is lower than the right side
+
+    // Glass body with a sloped top
+    setWallColor(0.32f, 0.48f, 0.60f);
+    glBegin(GL_POLYGON);
+    glVertex2f(x,         base);
+    glVertex2f(x + width, base);
+    glVertex2f(x + width, base + height);
+    glVertex2f(x,         base + leftH);
+    glEnd();
+
+    // Wide glass windows
+    for (float wy = base + 48; wy < base + leftH - 22; wy += 30)
+    {
+        setRainyWindowColor();
+        drawRect(x + 9, wy, width - 18, 15);
+
+        // Lines that divide the glass
+        setWallColor(0.22f, 0.34f, 0.44f);
+        for (int i = 1; i < 5; i++)
+            drawRect(x + width * i / 5 - 2, wy, 4, 15);
+    }
+
+    // X pattern and frame in front of the glass
+    glLineWidth(3.0f);
+    setWallColor(0.82f, 0.87f, 0.90f);
+
+    float half = (leftH - 40) / 2;
+    for (int i = 0; i < 2; i++)
+    {
+        float y1 = base + 40 + half * i;
+        drawLine(x, y1, x + width, y1 + half);
+        drawLine(x + width, y1, x, y1 + half);
+    }
+
+    drawLine(x, base + 40, x + width, base + 40);
+    drawLine(x, base + leftH, x + width, base + height);
+    glLineWidth(1.0f);   // Back to the normal line width
+
+    // Glass door
+    setColor(0.12f, 0.17f, 0.22f);
+    drawRect(x + width / 2 - 18, base, 36, 32);
+    setWallColor(0.82f, 0.87f, 0.90f);
+    drawRect(x + width / 2 - 1, base, 2, 32);
+}
+
+// SHAPE 4: Brick house - triangle roof, brick pattern and arch windows
+// Done by: Esmail Akash
+void drawBrickHouse(float x, float width, float height)
+{
+    float base  = 290.0f;
+    float wallH = height - 50.0f;
+
+    // Chimney (drawn first, so the roof covers its lower part)
+    setWallColor(0.42f, 0.22f, 0.18f);
+    drawRect(x + width * 0.74f, base + wallH, 16, 48);
+
+    // Brick wall
+    setWallColor(0.66f, 0.34f, 0.27f);
+    drawRect(x, base, width, wallH);
+
+    // Brick pattern: every second row is shifted
+    setWallColor(0.52f, 0.25f, 0.20f);
+    int row = 0;
+    for (float by = base; by < base + wallH; by += 10)
+    {
+        drawRect(x, by, width, 1.5f);
+
+        float shift = (row % 2 == 0) ? 0.0f : 11.0f;
+        for (float bx = x + shift; bx < x + width; bx += 22)
+            drawRect(bx, by, 1.5f, 10);
+
+        row++;
+    }
+
+    // Triangle roof
+    setWallColor(0.28f, 0.27f, 0.33f);
+    glBegin(GL_TRIANGLES);
+    glVertex2f(x - 9,         base + wallH);
+    glVertex2f(x + width + 9, base + wallH);
+    glVertex2f(x + width / 2, base + height);
+    glEnd();
+
+    // Arch windows
+    for (float wy = base + 50; wy < base + wallH - 32; wy += 44)
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            float wx = x + width * (i + 0.5f) / 3;
+
+            // White frame
+            setWallColor(0.86f, 0.82f, 0.76f);
+            drawRect(wx - 11, wy - 2, 22, 18);
+            drawHalfCircle(wx, wy + 16, 11);
+
+            // Glass
+            setRainyWindowColor();
+            drawRect(wx - 8, wy, 16, 16);
+            drawHalfCircle(wx, wy + 16, 8);
+        }
+    }
+
+    // Door
+    setColor(0.20f, 0.12f, 0.09f);
+    drawRect(x + width / 2 - 12, base, 24, 36);
+}
+
+// Place the 8 new buildings: (x, width, height)
+// Done by: Esmail Akash
+void drawRainyBuildings()
+{
+    drawDomeBuilding(10,  125, 190);
+    drawStepTower(155,    145, 235);
+    drawBrickHouse(322,   116, 175);
+    drawGlassTower(460,   150, 240);
+    drawDomeBuilding(630, 130, 205);
+    drawGlassTower(780,   155, 215);
+    drawBrickHouse(957,   126, 200);
+    drawStepTower(1100,   95,  225);
+}
+
+// =====================================================================
+// MEMBER 4: MURSHED AHMED (NEW SCENARIO)
+// RAINY DAY - PLOT AND WEATHER
+// (Sky, clouds, puddles and rain. They are also used in the rainy night.)
+// =====================================================================
+
+// ---------------------------------------------------------------------
+// RAINY SKY
+// ---------------------------------------------------------------------
+
+// Done by: Murshed Ahmed
+void drawRainySky()
+{
+    // Heavier rain makes the sky darker
+    float light = mix(1.08f, 0.78f, rainAmount);
+
+    // Gray sky in the day, dark blue-gray sky at night
+    drawGradientRect(0, 290, SCREEN_W, 410,
+                     mix(0.05f, 0.40f, dayAmount) * light,
+                     mix(0.06f, 0.46f, dayAmount) * light,
+                     mix(0.11f, 0.53f, dayAmount) * light,
+                     mix(0.12f, 0.68f, dayAmount) * light,
+                     mix(0.14f, 0.73f, dayAmount) * light,
+                     mix(0.21f, 0.78f, dayAmount) * light);
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    // Sun and moon look weak behind the rain
+    float visible = 0.65f * (1.0f - rainAmount);
+
+    // Pale sun (day)
+    setColorA(1.0f, 0.93f, 0.70f, visible * dayAmount * 0.4f);
+    drawCircle(1030, 580, 50);
+    setColorA(1.0f, 0.93f, 0.70f, visible * dayAmount);
+    drawCircle(1030, 580, 33);
+
+    // Pale moon (night)
+    setColorA(0.80f, 0.84f, 0.95f, visible * (1.0f - dayAmount) * 0.3f);
+    drawCircle(1030, 580, 46);
+    setColorA(0.80f, 0.84f, 0.95f, visible * (1.0f - dayAmount));
+    drawCircle(1030, 580, 31);
+
+    glDisable(GL_BLEND);
+}
+
+// ---------------------------------------------------------------------
+// RAIN CLOUDS (visible in both day and night)
+// ---------------------------------------------------------------------
+
+// Draw one rain cloud. shade makes some clouds lighter or darker.
+// Done by: Murshed Ahmed
+void drawRainCloud(float x, float y, float size, float shade)
+{
+    // Heavier rain = darker clouds
+    float dark = shade * mix(1.10f, 0.80f, rainAmount);
+
+    glPushMatrix();
+    glTranslatef(x, y, 0);
+    glScalef(size, size, 1);
+
+    // Dark lower part of the cloud
+    setColor(mix(0.17f, 0.42f, dayAmount) * dark,
+             mix(0.19f, 0.46f, dayAmount) * dark,
+             mix(0.27f, 0.52f, dayAmount) * dark);
+    drawEllipse(35, -9, 50, 14);
+
+    // Main part of the cloud
+    setColor(mix(0.23f, 0.58f, dayAmount) * dark,
+             mix(0.26f, 0.62f, dayAmount) * dark,
+             mix(0.35f, 0.68f, dayAmount) * dark);
+    drawCircle(0,  0,  17);
+    drawCircle(20, 11, 22);
+    drawCircle(46, 13, 24);
+    drawCircle(70, 1,  17);
+    drawRect(0, -13, 70, 20);
+
+    glPopMatrix();
+}
+
+// Draw the clouds. The number of clouds depends on the rain.
+// Done by: Murshed Ahmed
+void drawRainClouds()
+{
+    float density = getCloudDensity(rainAmount);
+
+    for (int i = 0; i < MAX_RAIN_CLOUDS; i++)
+    {
+        // 1 = cloud fully visible, 0 = no cloud.
+        // The last cloud grows or shrinks, so clouds do not pop suddenly.
+        float grow = clampValue(density - i, 0.0f, 1.0f);
+
+        if (grow <= 0.0f)
+            break;
+
+        // Different start place, height, speed and size for every cloud
+        float start = (float)((i * 577) % 1500);
+        float speed = 7.0f + (i * 5) % 9;
+        float x     = fmodf(simulationTime * speed + start, 1500.0f) - 220.0f;
+        float y     = 555.0f + (i * 37) % 75;
+        float size  = 1.15f + ((i * 7) % 10) * 0.08f;
+        float shade = 0.88f + ((i * 3) % 7) * 0.04f;
+
+        drawRainCloud(x, y, size * grow, shade);
+    }
+}
+
+// ---------------------------------------------------------------------
+// WET ROAD AND RAIN DROPS
+// ---------------------------------------------------------------------
+
+// Puddles and small water rings on the road
+// Done by: Murshed Ahmed
+void drawWetRoad()
+{
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    // Puddles become larger when the rain is heavier
+    float size = mix(0.55f, 1.15f, rainAmount);
+
+    setColorA(mix(0.28f, 0.58f, dayAmount),
+              mix(0.33f, 0.66f, dayAmount),
+              mix(0.46f, 0.75f, dayAmount), 0.38f);
+
+    drawEllipse(130,  ROAD_Y + 28,  70 * size, 9 * size);
+    drawEllipse(400,  ROAD_Y + 122, 85 * size, 9 * size);
+    drawEllipse(620,  ROAD_Y + 24,  80 * size, 10 * size);
+    drawEllipse(1090, ROAD_Y + 120, 75 * size, 9 * size);
+    drawEllipse(1060, ROAD_Y + 26,  60 * size, 8 * size);
+
+    // Water rings: each ring grows, fades out, then starts at a new place
+    int rings = (int)(MAX_RINGS * rainAmount);
+
+    for (int i = 0; i < rings; i++)
+    {
+        float life  = simulationTime * 1.8f + i * 0.37f;
+        int   turn  = (int)life;       // How many times this ring has restarted
+        float phase = life - turn;     // 0 = new ring, 1 = finished ring
+
+        float x = (float)((i * 211 + (turn % 1000) * 367) % SCREEN_W);
+        float y = ROAD_Y + 8 + (i * 53 + (turn % 1000) * 97) % 148;
+
+        setColorA(0.80f, 0.88f, 0.96f, 0.55f * (1.0f - phase));
+
+        glBegin(GL_LINE_LOOP);
+        for (int k = 0; k < 16; k++)
+        {
+            float angle = 2.0f * PI * k / 16;
+            glVertex2f(x + cosf(angle) * (2 + 9 * phase),
+                       y + sinf(angle) * (1 + 3 * phase));
+        }
+        glEnd();
+    }
+
+    glDisable(GL_BLEND);
+}
+
+// Falling rain. More rain = more drops, longer and brighter.
+// Done by: Murshed Ahmed
+void drawRain()
+{
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    int   drops  = (int)(MAX_RAIN_DROPS * rainAmount);
+    float length = mix(11.0f, 22.0f, rainAmount);
+
+    setColorA(mix(0.66f, 0.90f, dayAmount),
+              mix(0.76f, 0.95f, dayAmount),
+              mix(0.92f, 1.00f, dayAmount),
+              mix(0.40f, 0.62f, rainAmount));
+
+    glBegin(GL_LINES);
+    for (int i = 0; i < drops; i++)
+    {
+        // Each drop has its own landing place and speed
+        float landX = (float)((i * 389) % 1330) - 130.0f;
+        float landY = ROAD_Y + 5 + (i * 151) % 170;
+        float speed = 560.0f + (i * 71) % 260;
+
+        // fmodf sends the drop back to the top after it lands
+        float path   = 650.0f - landY;
+        float fallen = fmodf(simulationTime * speed + (i * 263) % 700, path);
+
+        float y = 650.0f - fallen;
+        float x = landX + (y - landY) * 0.20f;   // Wind makes the rain slanted
+
+        glVertex2f(x, y);
+        glVertex2f(x + length * 0.20f, y + length);
+    }
+    glEnd();
+
+    glDisable(GL_BLEND);
+}
+
+// Draw the whole rainy city (order matters: back to front)
+// Done by: Murshed Ahmed
+void drawRainyCity()
+{
+    drawRainySky();
+    drawRainClouds();
+    drawRainyBuildings();
+    drawTrees();          // Same trees, lights and road as before
+    drawStreetLights();
+    drawRoad();
+    drawWetRoad();
 }
 
 // =====================================================================
@@ -891,6 +1521,7 @@ const char* getSignalName()
 // TOP DASHBOARD (status is shown here, not over the city)
 // ---------------------------------------------------------------------
 
+// Done by: Murshed Ahmed
 void drawDashboard()
 {
     // Semi-transparent dark bar at the top
@@ -912,7 +1543,7 @@ void drawDashboard()
     char buffer[120];   // Temporary text storage
 
     // Day / Night mode
-    sprintf(buffer, "MODE: %s", dayAmount > 0.5f ? "DAY" : "NIGHT");
+    sprintf(buffer, "MODE: %s%s", rainyMode ? "RAINY " : "", dayAmount > 0.5f ? "DAY" : "NIGHT");
     drawText(20, 657, buffer);
 
     // Current signal name
@@ -952,6 +1583,7 @@ void drawDashboard()
 // BOTTOM CONTROL BAR (shows the keyboard shortcuts)
 // ---------------------------------------------------------------------
 
+// Done by: Murshed Ahmed
 void drawControlBar()
 {
     // Semi-transparent dark bar at the bottom
@@ -973,6 +1605,7 @@ void drawControlBar()
 // HELP SCREEN
 // ---------------------------------------------------------------------
 
+// Done by: Murshed Ahmed
 void drawHelp()
 {
     // Draw only when help is turned on (press H)
@@ -984,7 +1617,7 @@ void drawHelp()
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     setColorA(0.015f, 0.025f, 0.08f, 0.97f);
-    drawRect(350, 155, 500, 390);
+    drawRect(350, 85, 500, 460);
 
     glDisable(GL_BLEND);
 
@@ -1006,6 +1639,8 @@ void drawHelp()
     drawText(390, 227, "R     : Reset simulation");
     drawText(390, 195, "H     : Close help");
     drawText(390, 163, "ESC   : Exit application");
+    drawText(390, 131, "W     : Rainy scenario on / off");
+    drawText(390, 99,  "UP / DOWN : More / less rain (rainy scenario)");
 }
 
 // ---------------------------------------------------------------------
@@ -1013,6 +1648,7 @@ void drawHelp()
 // ---------------------------------------------------------------------
 
 // Put everything back to the starting state (key R)
+// Done by: Murshed Ahmed
 void resetSimulation()
 {
     paused   = false;
@@ -1030,6 +1666,11 @@ void resetSimulation()
 
     wheelRotation = 0.0f;
 
+    // Back to the normal scenario with medium rain setting
+    rainyMode   = false;
+    rainPercent = 50;
+    rainAmount  = 0.5f;
+
     // Original starting positions of the cars
     float startingPositions[MAX_CARS] = { -150.0f, 60.0f, 220.0f, 380.0f, 540.0f, 700.0f };
 
@@ -1044,6 +1685,7 @@ void resetSimulation()
 // MAIN DISPLAY FUNCTION (called every frame to draw the scene)
 // ---------------------------------------------------------------------
 
+// Done by: Murshed Ahmed
 void display()
 {
     glClear(GL_COLOR_BUFFER_BIT);   // Clear the previous frame
@@ -1051,11 +1693,23 @@ void display()
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
 
-    drawCity();            // Sky, buildings, trees, lights, road
+    if (rainyMode)
+        drawRainyCity();   // Rainy scenario
+    else
+        drawCity();        // Sky, buildings, trees, lights, road
+
     drawTrafficSignal();   // Traffic light
     drawCars();            // All cars
+
+    if (rainyMode)
+        drawRain();        // Rain falls in front of the city and cars
+
     drawDashboard();       // Top status bar
     drawControlBar();      // Bottom shortcut bar
+
+    if (rainyMode)
+        drawRainPanel();   // Rain status and rain keys
+
     drawHelp();            // Help panel (only if H is pressed)
 
     glutSwapBuffers();     // Show the finished frame on the screen
@@ -1065,6 +1719,7 @@ void display()
 // ANIMATION TIMER (runs about every 16 ms = ~60 FPS)
 // ---------------------------------------------------------------------
 
+// Done by: Murshed Ahmed
 void update(int value)
 {
     (void)value;   // Not used (avoids compiler warning)
@@ -1091,6 +1746,9 @@ void update(int value)
         // Smooth day/night change toward the target
         dayAmount = mix(dayAmount, targetDayAmount, clampValue(dt * 1.5f, 0.0f, 1.0f));
 
+        // Smooth rain change toward the chosen rain strength
+        rainAmount = mix(rainAmount, rainPercent / 100.0f, clampValue(dt * 2.0f, 0.0f, 1.0f));
+
         // Move the cars
         updateCars(dt);
     }
@@ -1103,6 +1761,7 @@ void update(int value)
 // KEYBOARD CONTROLS
 // ---------------------------------------------------------------------
 
+// Done by: Murshed Ahmed
 void keyboard(unsigned char key, int x, int y)
 {
     (void)x;   // Mouse position not used
@@ -1178,6 +1837,12 @@ void keyboard(unsigned char key, int x, int y)
         case 'H':
             showHelp = !showHelp;
             break;
+
+        // W: rainy scenario on / off
+        case 'w':
+        case 'W':
+            rainyMode = !rainyMode;
+            break;
     }
 
     glutPostRedisplay();   // Redraw right after a key press
@@ -1187,6 +1852,7 @@ void keyboard(unsigned char key, int x, int y)
 // WINDOW RESIZE
 // ---------------------------------------------------------------------
 
+// Done by: Murshed Ahmed
 void reshape(int width, int height)
 {
     // Ignore invalid window sizes
@@ -1209,6 +1875,7 @@ void reshape(int width, int height)
 // MAIN FUNCTION (program starts here)
 // =====================================================================
 
+// Done by: Murshed Ahmed
 int main(int argc, char** argv)
 {
     // Start FreeGLUT
@@ -1238,6 +1905,7 @@ int main(int argc, char** argv)
     glutDisplayFunc(display);       // Drawing
     glutReshapeFunc(reshape);       // Window resize
     glutKeyboardFunc(keyboard);     // Key presses
+    glutSpecialFunc(specialKeys);   // Arrow keys (rain control)
     glutTimerFunc(16, update, 0);   // Animation timer
 
     // Start the program loop (never returns until exit)
